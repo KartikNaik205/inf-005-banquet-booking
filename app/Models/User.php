@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -49,8 +50,19 @@ class User extends Authenticatable
         ];
     }
 
+    /**
+     * User role.
+     */
     public function role(): BelongsTo
-   {
-    return $this->belongsTo(Role::class);
-   }
+    {
+        return $this->belongsTo(Role::class);
+    }
+
+    /**
+     * Notifications received by the user.
+     */
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(Notification::class);
+    }
 }

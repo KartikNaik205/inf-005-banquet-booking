@@ -6,11 +6,29 @@ use App\Http\Requests\StoreInvoiceRequest;
 use App\Http\Requests\UpdateInvoiceRequest;
 use App\Models\Booking;
 use App\Models\Invoice;
+use App\Services\NotificationService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class InvoiceController extends Controller
 {
+    /**
+     * Notification service.
+     */
+    protected NotificationService $notificationService;
+
+    /**
+     * Create a new controller instance.
+     */
+    public function __construct(
+        NotificationService $notificationService
+    ) {
+        $this->notificationService = $notificationService;
+    }
+
+
     /**
      * Display a listing of invoices.
      */
@@ -31,6 +49,7 @@ class InvoiceController extends Controller
         return view('invoices.index', compact('invoices'));
     }
 
+
     /**
      * Show the form for creating a new invoice.
      */
@@ -38,9 +57,6 @@ class InvoiceController extends Controller
     {
         /*
          * Customer is derived from the selected booking.
-         *
-         * We therefore load the customer relationship
-         * together with each booking.
          */
         $bookings = Booking::with('customer')
             ->latest()
@@ -51,6 +67,7 @@ class InvoiceController extends Controller
             compact('bookings')
         );
     }
+
 
     /**
      * Store a newly created invoice.
@@ -66,10 +83,6 @@ class InvoiceController extends Controller
             ->findOrFail($data['booking_id']);
 
         /*
-         * IMPORTANT:
-         *
-         * Never trust customer_id submitted by the browser.
-         *
          * The booking is the source of truth for the customer.
          */
         $data['customer_id'] = $booking->customer_id;
@@ -89,8 +102,7 @@ class InvoiceController extends Controller
         /*
          * Calculate total amount on the server.
          *
-         * Do not trust the hidden total_amount
-         * submitted by the browser.
+         * Total = Subtotal + Tax - Discount
          */
         $data['total_amount'] =
             (float) $data['subtotal']
@@ -112,8 +124,7 @@ class InvoiceController extends Controller
         );
 
         /*
-         * Automatically determine invoice status
-         * from the financial values.
+         * Automatically determine invoice status.
          *
          * Cancelled remains cancelled.
          */
@@ -134,10 +145,29 @@ class InvoiceController extends Controller
          */
         $invoice = Invoice::create($data);
 
+        /*
+         * Create notification.
+         */
+        $this->notificationService->sendToCurrentUser(
+            'invoice_created',
+            'Invoice Created',
+            "Invoice {$invoice->invoice_code} has been created successfully.",
+            [
+                'invoice_id' => $invoice->id,
+                'invoice_code' => $invoice->invoice_code,
+                'booking_id' => $invoice->booking_id,
+                'customer_id' => $invoice->customer_id,
+                'total_amount' => $invoice->total_amount,
+                'balance_due' => $invoice->balance_due,
+                'status' => $invoice->status,
+            ]
+        );
+
         return redirect()
             ->route('invoices.show', $invoice)
             ->with('success', 'Invoice created successfully.');
     }
+
 
     /**
      * Display the specified invoice.
@@ -151,9 +181,6 @@ class InvoiceController extends Controller
 
         /*
          * Check whether this invoice has any completed payment.
-         *
-         * This is used by the show page to disable the
-         * delete option when payment has been recorded.
          */
         $invoice->loadExists([
             'payments as has_completed_payment' => function ($query) {
@@ -161,8 +188,47 @@ class InvoiceController extends Controller
             }
         ]);
 
-        return view('invoices.show', compact('invoice'));
+        return view(
+            'invoices.show',
+            compact('invoice')
+        );
     }
+
+
+    /**
+     * Generate and download the invoice PDF.
+     */
+    public function pdf(Invoice $invoice): Response
+    {
+        /*
+         * Load all information required by the PDF.
+         */
+        $invoice->load([
+            'booking',
+            'customer',
+        ]);
+
+        /*
+         * Generate the PDF from the invoice PDF Blade view.
+         */
+        $pdf = Pdf::loadView(
+            'invoices.pdf',
+            compact('invoice')
+        );
+
+        /*
+         * Use A4 portrait format.
+         */
+        $pdf->setPaper('a4', 'portrait');
+
+        /*
+         * Download the generated PDF.
+         */
+        return $pdf->download(
+            $invoice->invoice_code . '.pdf'
+        );
+    }
+
 
     /**
      * Show the form for editing the specified invoice.
@@ -171,9 +237,6 @@ class InvoiceController extends Controller
     {
         /*
          * Load bookings together with their customers.
-         *
-         * The edit page uses this information to automatically
-         * display the customer belonging to the selected booking.
          */
         $bookings = Booking::with('customer')
             ->latest()
@@ -184,6 +247,7 @@ class InvoiceController extends Controller
             compact('invoice', 'bookings')
         );
     }
+
 
     /**
      * Update the specified invoice.
@@ -201,13 +265,7 @@ class InvoiceController extends Controller
             ->findOrFail($data['booking_id']);
 
         /*
-         * Always derive customer from the booking.
-         *
-         * This prevents:
-         *
-         * Booking A + Customer B
-         *
-         * from being stored.
+         * Always derive customer from booking.
          */
         $data['customer_id'] = $booking->customer_id;
 
@@ -261,10 +319,29 @@ class InvoiceController extends Controller
          */
         $invoice->update($data);
 
+        /*
+         * Create notification.
+         */
+        $this->notificationService->sendToCurrentUser(
+            'invoice_updated',
+            'Invoice Updated',
+            "Invoice {$invoice->invoice_code} has been updated successfully.",
+            [
+                'invoice_id' => $invoice->id,
+                'invoice_code' => $invoice->invoice_code,
+                'booking_id' => $invoice->booking_id,
+                'customer_id' => $invoice->customer_id,
+                'total_amount' => $invoice->total_amount,
+                'balance_due' => $invoice->balance_due,
+                'status' => $invoice->status,
+            ]
+        );
+
         return redirect()
             ->route('invoices.show', $invoice)
             ->with('success', 'Invoice updated successfully.');
     }
+
 
     /**
      * Remove the specified invoice.
@@ -272,14 +349,14 @@ class InvoiceController extends Controller
     public function destroy(Invoice $invoice): RedirectResponse
     {
         /*
-         * Prevent deletion if any completed payment
-         * exists against this invoice.
+         * Prevent deletion if any completed payment exists.
          */
         $hasCompletedPayment = $invoice->payments()
             ->where('status', 'completed')
             ->exists();
 
         if ($hasCompletedPayment) {
+
             return redirect()
                 ->route('invoices.index')
                 ->with(
@@ -289,14 +366,43 @@ class InvoiceController extends Controller
         }
 
         /*
+         * Store information before deletion.
+         */
+        $invoiceId = $invoice->id;
+        $invoiceCode = $invoice->invoice_code;
+        $bookingId = $invoice->booking_id;
+        $customerId = $invoice->customer_id;
+        $totalAmount = $invoice->total_amount;
+
+        /*
          * No completed payments exist, so deletion is allowed.
          */
         $invoice->delete();
 
+        /*
+         * Create notification.
+         */
+        $this->notificationService->sendToCurrentUser(
+            'invoice_deleted',
+            'Invoice Deleted',
+            "Invoice {$invoiceCode} has been deleted successfully.",
+            [
+                'invoice_id' => $invoiceId,
+                'invoice_code' => $invoiceCode,
+                'booking_id' => $bookingId,
+                'customer_id' => $customerId,
+                'total_amount' => $totalAmount,
+            ]
+        );
+
         return redirect()
             ->route('invoices.index')
-            ->with('success', 'Invoice deleted successfully.');
+            ->with(
+                'success',
+                'Invoice deleted successfully.'
+            );
     }
+
 
     /**
      * Generate the next invoice code.

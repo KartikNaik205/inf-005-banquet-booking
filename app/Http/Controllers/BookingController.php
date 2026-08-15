@@ -7,12 +7,27 @@ use App\Http\Requests\UpdateBookingRequest;
 use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\Hall;
+use App\Services\NotificationService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 class BookingController extends Controller
 {
+    /**
+     * Notification service.
+     */
+    protected NotificationService $notificationService;
+
+    /**
+     * Create a new controller instance.
+     */
+    public function __construct(
+        NotificationService $notificationService
+    ) {
+        $this->notificationService = $notificationService;
+    }
+
     /**
      * Display a listing of bookings.
      */
@@ -98,15 +113,6 @@ class BookingController extends Controller
         |--------------------------------------------------------------------------
         | Server-Side Total Calculation
         |--------------------------------------------------------------------------
-        |
-        | Never trust the total calculated by JavaScript.
-        |
-        | Total =
-        | price_per_day × number_of_days
-        | + additional_charges
-        | - discount
-        |
-        |--------------------------------------------------------------------------
         */
 
         $validated['total_amount'] = max(
@@ -126,6 +132,24 @@ class BookingController extends Controller
         */
 
         $booking = Booking::create($validated);
+
+        /*
+        |--------------------------------------------------------------------------
+        | Create Notification
+        |--------------------------------------------------------------------------
+        */
+
+        $this->notificationService->sendToCurrentUser(
+            'booking_created',
+            'New Booking Created',
+            "Booking {$booking->booking_code} has been created successfully.",
+            [
+                'booking_id' => $booking->id,
+                'booking_code' => $booking->booking_code,
+                'customer_id' => $booking->customer_id,
+                'hall_id' => $booking->hall_id,
+            ]
+        );
 
         return redirect()
             ->route('bookings.show', $booking)
@@ -219,13 +243,6 @@ class BookingController extends Controller
         |--------------------------------------------------------------------------
         | Server-Side Total Calculation
         |--------------------------------------------------------------------------
-        |
-        | Total =
-        | price_per_day × number_of_days
-        | + additional_charges
-        | - discount
-        |
-        |--------------------------------------------------------------------------
         */
 
         $validated['total_amount'] = max(
@@ -275,6 +292,24 @@ class BookingController extends Controller
                 $validated['notes'] ?? null,
         ]);
 
+        /*
+        |--------------------------------------------------------------------------
+        | Create Notification
+        |--------------------------------------------------------------------------
+        */
+
+        $this->notificationService->sendToCurrentUser(
+            'booking_updated',
+            'Booking Updated',
+            "Booking {$booking->booking_code} has been updated successfully.",
+            [
+                'booking_id' => $booking->id,
+                'booking_code' => $booking->booking_code,
+                'customer_id' => $booking->customer_id,
+                'hall_id' => $booking->hall_id,
+            ]
+        );
+
         return redirect()
             ->route('bookings.show', $booking)
             ->with('success', 'Booking updated successfully.');
@@ -285,7 +320,38 @@ class BookingController extends Controller
      */
     public function destroy(Booking $booking): RedirectResponse
     {
+        /*
+        |--------------------------------------------------------------------------
+        | Store booking information before deletion
+        |--------------------------------------------------------------------------
+        */
+
+        $bookingCode = $booking->booking_code;
+        $bookingId = $booking->id;
+
+        /*
+        |--------------------------------------------------------------------------
+        | Delete Booking
+        |--------------------------------------------------------------------------
+        */
+
         $booking->delete();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Create Notification
+        |--------------------------------------------------------------------------
+        */
+
+        $this->notificationService->sendToCurrentUser(
+            'booking_cancelled',
+            'Booking Cancelled',
+            "Booking {$bookingCode} has been cancelled and removed.",
+            [
+                'booking_id' => $bookingId,
+                'booking_code' => $bookingCode,
+            ]
+        );
 
         return redirect()
             ->route('bookings.index')

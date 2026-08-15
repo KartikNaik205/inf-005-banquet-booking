@@ -13,6 +13,7 @@ use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\NotificationController;
 
 
 /*
@@ -30,9 +31,6 @@ Route::get('/', function () {
 |--------------------------------------------------------------------------
 | Dashboard
 |--------------------------------------------------------------------------
-|
-| Dashboard data is now handled by DashboardController.
-|
 */
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
@@ -52,8 +50,11 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 Route::middleware('auth')->group(function () {
 
     /*
-     * Profile
-     */
+    |--------------------------------------------------------------------------
+    | Profile
+    |--------------------------------------------------------------------------
+    */
+
     Route::get('/profile', [ProfileController::class, 'edit'])
         ->name('profile.edit');
 
@@ -65,58 +66,179 @@ Route::middleware('auth')->group(function () {
 
 
     /*
-     * Customers
-     */
-    Route::resource('customers', CustomerController::class);
+    |--------------------------------------------------------------------------
+    | Customer Management
+    |--------------------------------------------------------------------------
+    */
+
+    Route::middleware('role:Super Administrator,Booking Manager')->group(function () {
+
+        Route::resource('customers', CustomerController::class);
+
+    });
 
 
     /*
-     * Halls
-     */
-    Route::resource('halls', HallController::class);
+    |--------------------------------------------------------------------------
+    | Hall Management
+    |--------------------------------------------------------------------------
+    */
+
+    Route::middleware('role:Super Administrator,Administrator')->group(function () {
+
+        Route::resource('halls', HallController::class);
+
+    });
 
 
     /*
-     * Bookings
-     */
-    Route::resource('bookings', BookingController::class);
+    |--------------------------------------------------------------------------
+    | Booking Management
+    |--------------------------------------------------------------------------
+    */
+
+    Route::middleware('role:Super Administrator,Administrator,Booking Manager')->group(function () {
+
+        Route::resource('bookings', BookingController::class);
+
+    });
 
 
     /*
-     * Events
-     */
-    Route::resource('events', EventController::class);
+    |--------------------------------------------------------------------------
+    | Event Management
+    |--------------------------------------------------------------------------
+    */
+
+    Route::middleware('role:Super Administrator,Administrator')->group(function () {
+
+        Route::resource('events', EventController::class);
+
+    });
 
 
     /*
-     * Vendors
-     */
-    Route::resource('vendors', VendorController::class);
+    |--------------------------------------------------------------------------
+    | Vendor Management
+    |--------------------------------------------------------------------------
+    */
+
+    Route::middleware('role:Super Administrator,Administrator')->group(function () {
+
+        Route::resource('vendors', VendorController::class);
+
+    });
 
 
     /*
-     * Payments
-     */
-    Route::resource('payments', PaymentController::class);
+    |--------------------------------------------------------------------------
+    | Payment Management
+    |--------------------------------------------------------------------------
+    */
+
+    Route::middleware('role:Super Administrator,Accountant')->group(function () {
+
+        Route::get(
+            '/payments/{payment}/pdf',
+            [PaymentController::class, 'pdf']
+        )->name('payments.pdf');
+
+        Route::resource('payments', PaymentController::class);
+
+    });
 
 
     /*
-     * Invoices
-     */
-    Route::resource('invoices', InvoiceController::class);
+    |--------------------------------------------------------------------------
+    | Invoice Management
+    |--------------------------------------------------------------------------
+    */
+
+    Route::middleware('role:Super Administrator,Accountant')->group(function () {
+
+        Route::get(
+            '/invoices/{invoice}/pdf',
+            [InvoiceController::class, 'pdf']
+        )->name('invoices.pdf');
+
+        Route::resource('invoices', InvoiceController::class);
+
+    });
 
 
     /*
-     * Expenses
-     */
-    Route::resource('expenses', ExpenseController::class);
+    |--------------------------------------------------------------------------
+    | Expense Management
+    |--------------------------------------------------------------------------
+    */
+
+    Route::middleware('role:Super Administrator,Administrator,Accountant')->group(function () {
+
+        Route::resource('expenses', ExpenseController::class);
+
+    });
 
 
     /*
-     * Reports
-     */
-    Route::get('/reports', [ReportController::class, 'index'])
-        ->name('reports.index');
+    |--------------------------------------------------------------------------
+    | Reports
+    |--------------------------------------------------------------------------
+    */
+
+    Route::middleware('role:Super Administrator,Administrator,Accountant')->group(function () {
+
+        Route::get(
+            '/reports',
+            [ReportController::class, 'index']
+        )->name('reports.index');
+
+    });
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Notifications
+    |--------------------------------------------------------------------------
+    |
+    | All authenticated management users can access notifications.
+    |
+    */
+
+    Route::get(
+        '/notifications',
+        [NotificationController::class, 'index']
+    )->name('notifications.index');
+
+    Route::patch(
+        '/notifications/{notification}/read',
+        [NotificationController::class, 'markAsRead']
+    )->name('notifications.read');
+
+    Route::patch(
+        '/notifications/read-all',
+        [NotificationController::class, 'markAllAsRead']
+    )->name('notifications.read-all');
+
+    Route::delete(
+        '/notifications/{notification}',
+        [NotificationController::class, 'destroy']
+    )->name('notifications.destroy');
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Notification Test
+    |--------------------------------------------------------------------------
+    |
+    | Temporary development route.
+    | We will remove this after notification testing is complete.
+    |
+    */
+
+    Route::get(
+        '/notifications/test',
+        [NotificationController::class, 'test']
+    )->name('notifications.test');
 
 });
 

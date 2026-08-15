@@ -4,11 +4,11 @@
     <x-slot name="header">
         <div>
             <h2 class="text-2xl font-semibold text-gray-900">
-                Add Vendor
+                Edit Vendor
             </h2>
 
             <p class="mt-1 text-sm text-gray-500">
-                Register a new vendor or service provider for Samaroh.
+                Update the vendor's contact, service, and business details.
             </p>
         </div>
     </x-slot>
@@ -30,7 +30,7 @@
                     </h3>
 
                     <p class="mt-1 text-sm text-gray-500">
-                        Enter the vendor's contact, service, and business details.
+                        Update the vendor's contact, service, and business details.
                     </p>
 
                 </div>
@@ -57,9 +57,10 @@
 
 
                 {{-- Vendor Form --}}
-                <form method="POST" action="{{ route('vendors.store') }}">
+                <form method="POST" action="{{ route('vendors.update', $vendor) }}">
 
                     @csrf
+                    @method('PUT')
 
                     <div class="space-y-6 p-6">
 
@@ -74,7 +75,7 @@
                             </h4>
 
                             <p class="mt-1 text-sm text-gray-500">
-                                Enter the vendor's basic business information.
+                                Update the vendor's basic business information.
                             </p>
 
                         </div>
@@ -96,7 +97,7 @@
                                     type="text"
                                     id="name"
                                     name="name"
-                                    value="{{ old('name') }}"
+                                    value="{{ old('name', $vendor->name) }}"
                                     required
                                     maxlength="255"
                                     autofocus
@@ -127,7 +128,7 @@
                                     type="text"
                                     id="category"
                                     name="category"
-                                    value="{{ old('category') }}"
+                                    value="{{ old('category', $vendor->category) }}"
                                     required
                                     maxlength="100"
                                     class="mt-1 block w-full rounded-md border-gray-300 shadow-sm transition focus:border-slate-500 focus:ring-slate-500"
@@ -161,12 +162,12 @@
                                 >
 
                                     <option value="active"
-                                        {{ old('status', 'active') === 'active' ? 'selected' : '' }}>
+                                        {{ old('status', $vendor->status) === 'active' ? 'selected' : '' }}>
                                         Active
                                     </option>
 
                                     <option value="inactive"
-                                        {{ old('status') === 'inactive' ? 'selected' : '' }}>
+                                        {{ old('status', $vendor->status) === 'inactive' ? 'selected' : '' }}>
                                         Inactive
                                     </option>
 
@@ -194,7 +195,7 @@
                             </h4>
 
                             <p class="mt-1 text-sm text-gray-500">
-                                Enter the vendor's primary contact details.
+                                Update the vendor's primary contact details.
                             </p>
 
                         </div>
@@ -216,7 +217,7 @@
                                     type="text"
                                     id="contact_person"
                                     name="contact_person"
-                                    value="{{ old('contact_person') }}"
+                                    value="{{ old('contact_person', $vendor->contact_person) }}"
                                     maxlength="255"
                                     class="mt-1 block w-full rounded-md border-gray-300 shadow-sm transition focus:border-slate-500 focus:ring-slate-500"
                                     placeholder="Enter contact person's name"
@@ -245,7 +246,7 @@
                                     type="text"
                                     id="phone"
                                     name="phone"
-                                    value="{{ old('phone') }}"
+                                    value="{{ old('phone', $vendor->phone) }}"
                                     maxlength="30"
                                     class="mt-1 block w-full rounded-md border-gray-300 shadow-sm transition focus:border-slate-500 focus:ring-slate-500"
                                     placeholder="+91 XXXXX XXXXX"
@@ -274,7 +275,7 @@
                                     type="email"
                                     id="email"
                                     name="email"
-                                    value="{{ old('email') }}"
+                                    value="{{ old('email', $vendor->email) }}"
                                     maxlength="255"
                                     class="mt-1 block w-full rounded-md border-gray-300 shadow-sm transition focus:border-slate-500 focus:ring-slate-500"
                                     placeholder="vendor@example.com"
@@ -302,7 +303,7 @@
                             </h4>
 
                             <p class="mt-1 text-sm text-gray-500">
-                                Enter the vendor's business or contact address.
+                                Update the vendor's business or contact address.
                             </p>
 
                         </div>
@@ -325,7 +326,7 @@
                                 maxlength="1000"
                                 class="mt-1 block w-full rounded-md border-gray-300 shadow-sm transition focus:border-slate-500 focus:ring-slate-500"
                                 placeholder="Enter complete vendor address"
-                            >{{ old('address') }}</textarea>
+                            >{{ old('address', $vendor->address) }}</textarea>
 
                             @error('address')
                                 <p class="mt-1 text-sm text-red-600">
@@ -347,7 +348,7 @@
                             </h4>
 
                             <p class="mt-1 text-sm text-gray-500">
-                                Add any additional information about the vendor or their services.
+                                Update any additional information about the vendor or their services.
                             </p>
 
                         </div>
@@ -369,7 +370,7 @@
                                 rows="4"
                                 class="mt-1 block w-full rounded-md border-gray-300 shadow-sm transition focus:border-slate-500 focus:ring-slate-500"
                                 placeholder="Describe the vendor's services or other relevant information..."
-                            >{{ old('description') }}</textarea>
+                            >{{ old('description', $vendor->description) }}</textarea>
 
                             @error('description')
                                 <p class="mt-1 text-sm text-red-600">
@@ -399,7 +400,7 @@
                             type="submit"
                             class="inline-flex items-center rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2"
                         >
-                            Save Vendor
+                            Update Vendor
                         </button>
 
                     </div>
