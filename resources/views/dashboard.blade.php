@@ -149,6 +149,8 @@
 
             <div class="mt-8 rounded-xl border border-slate-200 bg-white shadow-sm">
 
+                {{-- Header --}}
+
                 <div class="border-b border-slate-200 p-6">
 
                     <div class="flex items-center justify-between">
@@ -165,6 +167,7 @@
 
                         </div>
 
+
                         @if ($upcomingEventList->count())
 
                             <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
@@ -179,6 +182,8 @@
                 </div>
 
 
+                {{-- Event List --}}
+
                 <div class="p-6">
 
                     @if ($upcomingEventList->count())
@@ -187,91 +192,130 @@
 
                             @foreach ($upcomingEventList as $event)
 
-                                <div class="flex flex-col gap-4 py-5 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+                                {{-- =================================================
+                                     SINGLE UPCOMING EVENT
+                                ================================================== --}}
 
-                                    <div class="min-w-0">
+                                <div class="flex items-center justify-between gap-12 py-7 first:pt-0 last:pb-0">
+
+                                    {{-- =============================================
+                                         LEFT SIDE
+                                    ============================================== --}}
+
+                                    <div class="min-w-0 flex-1">
+
+                                        {{-- Event Name + Status --}}
 
                                         <div class="flex flex-wrap items-center gap-3">
 
-                                            <p class="font-semibold text-slate-900">
+                                            <p class="font-medium text-slate-900">
                                                 {{ $event->event_name ?? 'Unnamed Event' }}
                                             </p>
 
-                                            <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+                                            <span class="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-600">
                                                 {{ ucfirst($event->status ?? 'N/A') }}
                                             </span>
 
                                         </div>
 
 
-                                        <p class="mt-1 text-sm text-slate-500">
+                                        {{-- Booking Code + Hall --}}
+
+                                        <p class="mt-2 text-sm text-slate-500">
+
                                             {{ $event->booking_code }}
 
                                             @if ($event->hall)
                                                 · {{ $event->hall->name }}
                                             @endif
+
                                         </p>
 
                                     </div>
 
 
-                                    <div class="grid grid-cols-2 gap-x-8 gap-y-2 text-sm sm:flex sm:items-center sm:gap-8">
+                                    {{-- =============================================
+                                         RIGHT SIDE
+                                    ============================================== --}}
+
+                                    <div class="w-[48%] shrink-0">
+
+                                        {{-- Date --}}
 
                                         @if ($event->start_date)
 
                                             <div>
 
-                                                <p class="text-xs text-slate-400">
+                                                <p class="text-xs font-medium text-slate-400">
                                                     Date
                                                 </p>
 
                                                 <p class="mt-1 font-medium text-slate-800">
+
                                                     {{ $event->start_date->format('d M Y') }}
-                                                </p>
 
-                                            </div>
+                                                    @if (
+                                                        $event->end_date &&
+                                                        $event->end_date->format('Y-m-d') !==
+                                                        $event->start_date->format('Y-m-d')
+                                                    )
 
-                                        @endif
-
-
-                                        @if ($event->number_of_days)
-
-                                            <div>
-
-                                                <p class="text-xs text-slate-400">
-                                                    Duration
-                                                </p>
-
-                                                <p class="mt-1 font-medium text-slate-800">
-                                                    {{ $event->number_of_days }}
-                                                    {{ $event->number_of_days == 1 ? 'Day' : 'Days' }}
-                                                </p>
-
-                                            </div>
-
-                                        @endif
-
-
-                                        @if ($event->start_time)
-
-                                            <div>
-
-                                                <p class="text-xs text-slate-400">
-                                                    Time
-                                                </p>
-
-                                                <p class="mt-1 font-medium text-slate-800">
-
-                                                    {{ \Carbon\Carbon::parse($event->start_time)->format('g:i A') }}
-
-                                                    @if ($event->end_time)
                                                         -
-                                                        {{ \Carbon\Carbon::parse($event->end_time)->format('g:i A') }}
+                                                        {{ $event->end_date->format('d M Y') }}
+
                                                     @endif
 
                                                 </p>
 
                                             </div>
+
+                                        @endif
+
+
+                                        {{-- Duration --}}
+
+                                        @if ($event->number_of_days)
+
+                                            <p class="mt-3 text-sm text-slate-500">
+
+                                                <span class="text-xs text-slate-400">
+                                                    Duration:
+                                                </span>
+
+                                                <span class="ml-1 font-medium text-slate-800">
+                                                    {{ $event->number_of_days }}
+                                                    {{ $event->number_of_days == 1 ? 'Day' : 'Days' }}
+                                                </span>
+
+                                            </p>
+
+                                        @endif
+
+
+                                        {{-- Time --}}
+
+                                        @if ($event->start_time)
+
+                                            <p class="mt-1 text-sm text-slate-500">
+
+                                                <span class="text-xs text-slate-400">
+                                                    Time:
+                                                </span>
+
+                                                <span class="ml-1 font-medium text-slate-800">
+
+                                                    {{ \Carbon\Carbon::parse($event->start_time)->format('g:i A') }}
+
+                                                    @if ($event->end_time)
+
+                                                        -
+                                                        {{ \Carbon\Carbon::parse($event->end_time)->format('g:i A') }}
+
+                                                    @endif
+
+                                                </span>
+
+                                            </p>
 
                                         @endif
 
@@ -283,6 +327,8 @@
 
                         </div>
 
+
+                        {{-- View All --}}
 
                         <div class="mt-5 border-t border-slate-100 pt-4">
 
@@ -498,8 +544,6 @@
 
                     <div class="divide-y divide-slate-100">
 
-                        {{-- Revenue --}}
-
                         <div class="p-6">
 
                             <p class="text-sm text-slate-500">
@@ -516,8 +560,6 @@
 
                         </div>
 
-
-                        {{-- Expenses --}}
 
                         <div class="p-6">
 
@@ -536,8 +578,6 @@
                         </div>
 
 
-                        {{-- Net Revenue --}}
-
                         <div class="p-6">
 
                             <p class="text-sm text-slate-500">
@@ -554,8 +594,6 @@
 
                         </div>
 
-
-                        {{-- Detailed Reports --}}
 
                         <div class="p-6">
 

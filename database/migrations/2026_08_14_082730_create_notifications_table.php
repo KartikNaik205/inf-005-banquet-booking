@@ -1,40 +1,91 @@
 <?php
 
-namespace App\Models;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-
-class Notification extends Model
+return new class extends Migration
 {
     /**
-     * The attributes that are mass assignable.
+     * Run the migrations.
      */
-    protected $fillable = [
-        'user_id',
-        'type',
-        'title',
-        'message',
-        'data',
-        'read_at',
-    ];
-
-    /**
-     * Cast attributes to their appropriate types.
-     */
-    protected function casts(): array
+    public function up(): void
     {
-        return [
-            'data' => 'array',
-            'read_at' => 'datetime',
-        ];
+        Schema::create('notifications', function (Blueprint $table) {
+            $table->id();
+
+            /*
+             * User receiving the notification.
+             * Nullable so the system can support
+             * system-wide notifications in the future.
+             */
+            $table->foreignId('user_id')
+                ->nullable()
+                ->constrained('users')
+                ->nullOnDelete();
+
+            /*
+             * Notification category.
+             *
+             * Examples:
+             * booking_created
+             * booking_updated
+             * booking_cancelled
+             * payment_received
+             * payment_updated
+             * payment_refunded
+             * invoice_created
+             * invoice_overdue
+             * event_created
+             * event_updated
+             * event_reminder
+             * expense_created
+             */
+            $table->string('type', 100);
+
+            /*
+             * Notification heading.
+             */
+            $table->string('title');
+
+            /*
+             * Human-readable notification message.
+             */
+            $table->text('message');
+
+            /*
+             * Optional structured data related to
+             * the notification.
+             *
+             * Example:
+             * {
+             *     "booking_id": 15,
+             *     "customer_id": 4
+             * }
+             */
+            $table->json('data')->nullable();
+
+            /*
+             * NULL = unread
+             * Timestamp = read
+             */
+            $table->timestamp('read_at')->nullable();
+
+            $table->timestamps();
+
+            /*
+             * Indexes for frequently used queries.
+             */
+            $table->index(['user_id', 'read_at']);
+            $table->index('type');
+        });
     }
 
     /**
-     * User who received the notification.
+     * Reverse the migrations.
      */
-    public function user(): BelongsTo
+    public function down(): void
     {
-        return $this->belongsTo(User::class);
+        Schema::dropIfExists('notifications');
     }
-}
+};
